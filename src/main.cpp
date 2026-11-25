@@ -43,6 +43,7 @@
 #include <EEPROM.h>
 
 #include "main.h"
+#include "config.h"
 
 const int led = 13;
 
@@ -128,14 +129,6 @@ float dht_hums[DATA_HISTORY]; // DATA_HISTORY h
    PROGRAM
 */
 
-struct program
-{
-  int hour;
-  int minute;
-  float temp;
-};
-
-
 /*
    STOCK
 */
@@ -163,63 +156,12 @@ void addhistory(long sensor, long kind, float val)
   }
 }
 
-/********/
-struct SatPort {
-  int on;
-  int pin;
-  int options;
-  char driver[10];
-};
-
-
 /***********************************
    CONFIG UTILS
 */
 
 
 int currenthour = -1; // heure actuelle : attention 0 au demarrage de la bête
-
-struct Config {
-  int setup_ok;
-  char wifi_ssid[50];
-  char wifi_pass[50];
-  int dallas_on;
-  int dht11_on;
-  int dht22_on;
-  long sensors; //
-  char timezone[50];
-  long mode; // 1 : automatique
-  program programs[10];
-  char hostname[50];
-  char cloudlogin[100];
-  SatPort ports[10];
-};
-
-Config myconf;  // global conf object
-
-#define SID_DHT 1
-#define SID_DALLAS 2
-
-
-#define MODE_AUTO 1
-#define MODE_PILOT 2
-#define MODE_WATERING 3
-
-void conf_load()
-{
-  Serial.print("conf_load ");
-  Serial.println(sizeof(myconf));
-  EEPROM.begin(sizeof(myconf));
-  EEPROM.get(0, myconf);
-}
-
-void conf_save()
-{
-  Serial.print("conf_save()");
-  EEPROM.put(0, myconf);
-  EEPROM.commit();
-}
-
 
 String strdebug = "";
 
@@ -573,44 +515,6 @@ String htmlFoot()
            "</body></html>");
 }
 
-/*
-   Gestion des options,
-   on utilise un long comme un tableau de booleen, on a donc 32 boolean disponible
-
-*/
-
-/*
-   utilitaire : renvoie l'etant du bit index d'un entier i
-   (1 << index) prend 1 et decale vers la gauche de index  bit
-   ex = (1 << 3) ==> ..000000100
-   ex = (1 << 4) ==> ..000001000
-   ensuite on fait un ET (&) logique dessus.
-*/
-bool bittest(long i, int index)
-{
-  return (i & (1 << index)) != 0;
-}
-
-void set_mode(int mode, bool state)
-{
-  if (state) myconf.mode =  myconf.mode | (1 << mode);
-  else myconf.mode = myconf.mode & ~(1 << mode);
-}
-
-bool is_mode(int mode)
-{
-  return bittest(myconf.mode, mode);
-}
-
-bool is_sensor(int sensor_id)
-{
-  return bittest(myconf.sensors, sensor_id);
-}
-void set_sensor(int sensor_id, bool state)
-{
-  if (state) myconf.sensors =  myconf.sensors | (1 << sensor_id);
-  else myconf.sensors = myconf.sensors & ~(1 << sensor_id);
-}
 int httpConsigne = -1;
 
 
@@ -841,11 +745,6 @@ void handleTest() {
 }
 
 
-/*
-   SENSOR ID
-*/
-#define SID_DHT 1
-#define SID_DALLAS 2
 /*
    DATA KIND
 */
