@@ -114,18 +114,21 @@ src/
 
 ## 7. Étapes incrémentales
 
-### Phase 1 — Découpage (aucun changement de comportement)
+### Phase 1 — Découpage (aucun changement de comportement) ✅ **terminée**
 
 | Étape | Contenu | Validation |
 |---|---|---|
-| 0 | Baseline : commit de l'état actuel, vérif `pio run` | build OK |
-| 1 | Extraire `config` | build OK |
-| 2 | Extraire `sensors` | build OK |
-| 3 | Extraire `heater` | build OK |
-| 4 | Extraire `wifi_manager` | build OK |
-| 5 | Extraire `web_server` | build OK |
-| 6 | Extraire `cloud` | build OK |
-| 7 | Nettoyer `main.cpp` (setup/loop) | build OK |
+| 0 | Baseline : commit de l'état actuel, vérif `pio run` | ✅ build OK |
+| 1 | Extraire `config` | ✅ build OK |
+| 2 | Extraire `sensors` | ✅ build OK |
+| 3 | Extraire `heater` | ✅ build OK |
+| 4 | Extraire `wifi_manager` | ✅ build OK |
+| 5 | Extraire `web_server` | ✅ build OK |
+| 6 | Extraire `cloud` | ✅ build OK |
+| 7 | Nettoyer `main.cpp` (setup/loop) | ✅ build OK |
+
+> `main.cpp` : 1361 → 179 lignes. Code mort supprimé au passage
+> (`htmllog`/`stopLogging`, `limited_*`, `auto_timer*`).
 
 ### Phase 2 — Corrections (après validation de la phase 1)
 
