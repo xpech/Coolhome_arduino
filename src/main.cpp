@@ -44,12 +44,10 @@
 
 #include "main.h"
 #include "config.h"
+#include "state.h"
+#include "sensors.h"
 
 const int led = 13;
-
-int sw_data_pos = -1;
-int sw_data_pos_full = 0;
-#define SW_H_LENGTH 1024
 
 ESP8266WebServer server(80);
 ESP8266HTTPUpdateServer httpUpdater;
@@ -60,7 +58,6 @@ ESP8266HTTPUpdateServer httpUpdater;
 const byte DNS_PORT = 53;
 DNSServer dnsServer;
 
-int  updateDatas();
 void watering();
 void watering(unsigned long duration);
 unsigned long watering_duration = 0;
@@ -69,29 +66,13 @@ boolean on_watering = false;
 
 
 
-#define USE_DHT // utilise un capteur dht11 - commenter pour desactiver
-#define USE_DALLAS // utilise une sonde onwire dallas - commenter pour desactiver
 #define TOASTER_PIN D1
 #define RESET_PIN D8
-
-
-#include <DHT.h>
-#define DHTPIN D2
-#define DHTTYPE DHT11
-DHT dht(DHTPIN, DHTTYPE);
-bool dht_ok = false;
-float dht_temp = 0.0;
-float dht_hum = 0.0;
 
 /*
    Variables
 */
 bool toaster = false;
-
-float temperature = 0.0;
-float humidity = 0.0;
-
-#define DATA_HISTORY 48  // nombre d'heures pour l'historique
 
 /*
   Timezone
@@ -105,63 +86,9 @@ Timezone timezone;
 #endif
 
 /***********************************
-   DALLAS
-*/
-#include <OneWire.h>
-#include <DallasTemperature.h>
-#define ONE_WIRE_BUS D4
-OneWire oneWire(ONE_WIRE_BUS);
-DallasTemperature sensors(&oneWire);
-
-bool dallas_ok = false;
-float dallas_temp = 0.0;
-
-/***********************************
-   DHT 11 ou 22
-*/
-
-float temperatures[DATA_HISTORY]; // DATA_HISTORY h de temperatures
-// float dht_temp[DATA_HISTORY]; // DATA_HISTORY h de temperatures
-float humidities[DATA_HISTORY]; // DATA_HISTORY h
-float dht_hums[DATA_HISTORY]; // DATA_HISTORY h
-
-/***********************************
-   PROGRAM
-*/
-
-/*
-   STOCK
-*/
-
-struct sw_data {
-  time_t ts;
-  long sensor;
-  long kind;
-  float value;
-};
-
-sw_data sw_history[SW_H_LENGTH];
-
-void addhistory(long sensor, long kind, float val)
-{
-  if (sw_data_pos == -1) sw_data_pos = 0;
-  sw_history[sw_data_pos].ts = timezone.now();
-  sw_history[sw_data_pos].kind = kind;
-  sw_history[sw_data_pos].value = val;
-  sw_history[sw_data_pos].sensor = sensor;
-  sw_data_pos ++;
-  if (sw_data_pos == SW_H_LENGTH) {
-    sw_data_pos_full = 1;
-    sw_data_pos = 0;
-  }
-}
-
-/***********************************
    CONFIG UTILS
 */
 
-
-int currenthour = -1; // heure actuelle : attention 0 au demarrage de la bête
 
 String strdebug = "";
 
@@ -745,75 +672,6 @@ void handleTest() {
 }
 
 
-/*
-   DATA KIND
-*/
-#define DK_TEMP 1
-#define DK_HUM 2
-/*
-   recupere les données des capteurs et met a jours les 2 variables globales
-   temperature & humidite
-*/
-int sw_data_h = -1;
-int updateDatas()
-{
-  bool store = false;
-  if (sw_data_h == timezone.hour()) {
-    store = false;
-  } else {
-    sw_data_h = timezone.hour();
-  }
-  if (dht.read())  {
-    Serial.println("DHT read ");
-    dht_hum = dht.readHumidity();
-    humidity = dht_hum;
-    temperature = dht.readTemperature();
-    dht_temp = temperature;
-    dht_ok = true;
-    if (store)
-    {
-      addhistory(SID_DHT, DK_TEMP, temperature);
-      addhistory(SID_DHT, DK_HUM, humidity);
-    }
-
-  }
-  else {
-    dht_ok = false;
-    Serial.println("DHT error");
-  }
-
-  // si on a les 2 la DALLAS est plus precise, on prend celle la.
-  sensors.requestTemperatures(); // Send the command to get temperatures
-  float tempC = sensors.getTempCByIndex(0);
-  if (tempC != DEVICE_DISCONNECTED_C) {
-    dallas_ok = true;
-    dallas_temp = tempC;
-    temperature = tempC;
-    Serial.print("Dallas : ");
-    Serial.println(temperature);
-    if (store)
-    {
-      addhistory(SID_DALLAS, DK_TEMP, temperature);
-    }
-  }
-  else {
-    dallas_ok = false;
-    Serial.println("Error: Could not read temperature data from DALLAS");
-  }
-
-
-  // si les données sont erronnées on met des valeurs stupides
-  if (isnan(temperature)) temperature = -100.0;
-  if (isnan(humidity)) humidity = -100.0;
-
-  // debug
-  Serial.print("Temp: ");
-  Serial.println(temperature);
-  Serial.print("Hum: ");
-  Serial.println(humidity);
-  return 0;
-}
-
 const char* wifisatus(int s)
 {
   switch (s) {
@@ -1003,15 +861,7 @@ void setup()
   MDNS.addService("http", "tcp", 80);
 
 
-  Serial.print("start DHT on pin ");
-  Serial.println(DHTPIN);
-  pinMode(DHTPIN, INPUT);           // set pin to input
-  dht.begin();
-
-  //demarre le Dallas
-  Serial.print("start DALLAS on pin ");
-  Serial.println(ONE_WIRE_BUS);
-  sensors.begin();
+  sensors_setup();
 
   Serial.print("Start Http Server: ");
   // definition des callback pour le server web
