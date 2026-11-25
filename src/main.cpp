@@ -13,33 +13,15 @@
 
 #include <Arduino.h>
 
-#include "version.h"
-
 #if defined(ESP8266)
 #include <ESP8266WiFi.h>
-#include <ESP8266WiFiMulti.h>
-#include <ESP8266WebServer.h>
 #include <ESP8266mDNS.h>
-#include <ESP8266HTTPUpdateServer.h>
-#include <ESP8266httpUpdate.h>
-#include <ESP8266HTTPClient.h>
 #elif defined(ESP32)
 #include <WiFi.h>
-#include <WiFiMulti.h>
 #endif
-
-#include <WiFiClient.h>
-#include <ArduinoOTA.h>
-// #include <ESPHttpUpdate.h>
-#include <ArduinoJson.h>
-
-#include <DNSServer.h> // utilise pour le setup
 
 #include <ezTime.h> // gestion du temps
 #define EZTIME_LANGUAGE FR
-// #define EZTIME_LANGUAGE FR
-
-#include <EEPROM.h>
 
 #include "main.h"
 #include "config.h"
@@ -70,10 +52,6 @@ Timezone timezone;
 
 String strdebug = "";
 
-
-unsigned long limited_duration = 10000;
-unsigned long limited_start = 0;
-unsigned long limited_session_id = 0;
 
 /*
    setup - wtf
@@ -180,9 +158,6 @@ void setup()
 
 }
 
-unsigned long auto_timer = 0;
-unsigned long auto_timer_delay = 10000;
-
 void loop() {
 
   // strdebug = "";
@@ -202,19 +177,4 @@ void loop() {
   if (is_mode(MODE_WATERING) && is_mode(MODE_AUTO)) watering();
   events();
   delay(100); // pause de 100ms : gain d'energie
-}
-
-String log_messages = "";
-bool activelog = false;
-void htmllog(String x)
-{
-  if (!activelog) return;
-  log_messages += "<div class=\"alert\">";
-  log_messages += x;
-  log_messages += "</div>";
-}
-void stopLogging()
-{
-  activelog = false;
-  activelog = "";
 }
