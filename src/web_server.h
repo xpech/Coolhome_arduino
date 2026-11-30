@@ -20,7 +20,6 @@ void handleProgram();
 void handleOn();
 void handleSync();
 void handleOff();
-void handleTest();
 
 // html helpers
 String htmlCheck(String title, String name, bool state);

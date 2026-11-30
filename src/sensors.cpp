@@ -69,6 +69,7 @@ int updateDatas()
     store = false;
   } else {
     sw_data_h = timezone.hour();
+    store = true;
   }
   if (dht.read())  {
     Serial.println("DHT read ");

@@ -6,7 +6,6 @@
 #include "heater.h"
 #include "wifi_manager.h"
 #include <ESP8266WiFi.h>
-#include <climits>
 
 bool connectService(); // forward decl (module cloud)
 
@@ -69,7 +68,7 @@ void handleJSON() {
   hp = 0;
   Serial.print("sw_data_pos : ");
   Serial.println(sw_data_pos);
-  while (hp <= sw_data_pos);
+  while (hp < sw_data_pos)
   {
     if (sw_history[hp].ts > 0)
       server.sendContent( "{ time:" + String(sw_history[hp].ts) +
@@ -408,7 +407,7 @@ void handleProgram() {
           myconf.programs[i].minute = m;
           key = "temp["; key.concat(i);  key.concat("]");
           float t = atof(server.arg(key).c_str());
-          if (t < 0.0 && t > 50.0) t = 18.0;
+          if (t < 0.0 || t > 50.0) t = 18.0;
           //float m = atof(server.arg(key));
           myconf.programs[i].temp = t;
         } else {
@@ -495,22 +494,4 @@ void handleSync() {
 void handleOff() {
   stopToaster();
   handleHome();
-}
-
-
-
-void handleTest() {
-  // server.sendHeader("Content-Length", (String)fileSize);
-
-  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
-  Serial.println("handleTest");
-  server.send(200, "text/html", "");
-  server.sendContent("dd");
-  for (int i  = 0 ; i < INT_MAX; i++ )
-  {
-    server.sendContent(String(i) + "<br>");
-  }
-  Serial.println("fin");
-  server.sendContent("");
-  server.client().stop();
 }

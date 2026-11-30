@@ -135,7 +135,6 @@ void setup()
   server.on("/off", handleOff);
   server.on("/", handleHome);
   server.on("/setup", handleSetup);
-  server.on("/test", handleTest);
   server.on("/program", handleProgram);
 
   server.on("/sync", handleSync);
