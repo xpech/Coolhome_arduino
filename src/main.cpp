@@ -67,7 +67,7 @@ void setup()
   hostname.concat(ESP.getChipId());
 
   pinMode( RESET_PIN, INPUT);
-  attachInterrupt(digitalPinToInterrupt(RESET_PIN), resetWifi, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(RESET_PIN), resetWifi_isr, CHANGE);
 
   /* Chargement Config */
   // Config myconf;
@@ -77,7 +77,7 @@ void setup()
   Serial.println(myconf.wifi_ssid);
   
   /* Manage Wifi */
-  //WiFi.setAutoConnect(true);
+  WiFi.setAutoReconnect(true);
   WiFi.begin();
 
   int connect_attempts = 0;
@@ -165,6 +165,7 @@ void loop() {
   MDNS.update(); // mise à jour MDNS / necessaire !
   server.handleClient(); // on verifie si on a une connexion http et on la gère
   dnsServer.processNextRequest();
+  wifi_loop(); // reset bouton + re-synchro NTP au retour WiFi
 
   // unsigned long current_h = timezone.hour();
 
