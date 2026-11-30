@@ -20,7 +20,6 @@ float humidity = 0.0;
 
 float temperatures[DATA_HISTORY]; // DATA_HISTORY h de temperatures
 float humidities[DATA_HISTORY]; // DATA_HISTORY h
-float dht_hums[DATA_HISTORY]; // DATA_HISTORY h
 
 int sw_data_pos = -1;
 int sw_data_pos_full = 0;

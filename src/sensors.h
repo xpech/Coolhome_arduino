@@ -42,7 +42,6 @@ extern float humidity;
 // historique
 extern float temperatures[DATA_HISTORY];
 extern float humidities[DATA_HISTORY];
-extern float dht_hums[DATA_HISTORY];
 extern sw_data sw_history[SW_H_LENGTH];
 extern int sw_data_pos;
 extern int sw_data_pos_full;

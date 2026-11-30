@@ -23,7 +23,6 @@
 #include <ezTime.h> // gestion du temps
 #define EZTIME_LANGUAGE FR
 
-#include "main.h"
 #include "config.h"
 #include "state.h"
 #include "sensors.h"

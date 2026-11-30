@@ -17,7 +17,6 @@ int HttpUpdatePeriod = 60 * 5;
 time_t lastHttpUpdate = 0;
 
 String host = "http://coolhome.ovh/api";
-String updatehost = "coolhome.ovh";
 
 /*
   Send data to coolhome server
