@@ -70,7 +70,7 @@ bool connectService()
       dallas["value"] = dallas_temp;
     }
     
-    if (!isnan(dht_temp) && dht_ok && is_sensor(DHT11))
+    if (!isnan(dht_temp) && dht_ok && is_sensor(SID_DHT))
     {
       JsonObject dhtemp = sensors.createNestedObject();
       dhtemp["kind"] = "temp";
@@ -79,7 +79,7 @@ bool connectService()
       Serial.println("add dhtemp to sensors");
     }
     
-    if (!isnan(dht_hum) && dht_ok && is_sensor(DHT11))
+    if (!isnan(dht_hum) && dht_ok && is_sensor(SID_DHT))
     {
       Serial.println("Add humidity");
       JsonObject dhthum = sensors.createNestedObject();
