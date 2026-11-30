@@ -130,14 +130,14 @@ src/
 > `main.cpp` : 1361 → 179 lignes. Code mort supprimé au passage
 > (`htmllog`/`stopLogging`, `limited_*`, `auto_timer*`).
 
-### Phase 2 — Corrections (après validation de la phase 1)
+### Phase 2 — Corrections (après validation de la phase 1) ✅ **terminée**
 
-1. Corriger les boucles infinies (`handleJSON`, `handleTest`).
-2. Corriger le bug `store` de l'historique.
-3. Fiabiliser la reconnexion WiFi (machine à états non bloquante).
-4. Repenser `resetWifi()` (sortir le lourd de l'ISR).
-5. Corriger les bugs mineurs (`&&` → `||`, `activelog`).
-6. Supprimer le code mort.
+1. ✅ Corriger les boucles infinies (`handleJSON`, `handleTest` supprimé).
+2. ✅ Corriger le bug `store` de l'historique.
+3. ✅ Fiabiliser la reconnexion WiFi (`connectWifi()` non bloquante + auto-reconnect).
+4. ✅ Repenser `resetWifi()` (ISR → drapeau, travail lourd dans `loop()`).
+5. ✅ Corriger les bugs mineurs (`&&` → `||`, `is_sensor(DHT11)` → `is_sensor(SID_DHT)`).
+6. ✅ Supprimer le code mort (`main.h`, `dht_hums`, `updatehost`, `wifimanager`, `htmllog`/`stopLogging`, `limited_*`, `auto_timer*`).
 
 ### Phase 3 — UI statique (HTML + JS dans LittleFS)
 
