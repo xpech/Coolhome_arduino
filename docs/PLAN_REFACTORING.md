@@ -139,7 +139,7 @@ src/
 5. ✅ Corriger les bugs mineurs (`&&` → `||`, `is_sensor(DHT11)` → `is_sensor(SID_DHT)`).
 6. ✅ Supprimer le code mort (`main.h`, `dht_hums`, `updatehost`, `wifimanager`, `htmllog`/`stopLogging`, `limited_*`, `auto_timer*`).
 
-### Phase 3 — UI statique (HTML + JS dans LittleFS)
+### Phase 3 — UI statique (HTML + JS dans LittleFS) ✅ **terminée**
 
 Objectif : remplacer la génération HTML par `String` par des pages statiques
 servies depuis LittleFS, alimentées en JS via une API JSON.
@@ -152,16 +152,22 @@ servies depuis LittleFS, alimentées en JS via une API JSON.
 - **4 pages** : `index.html` (état + radiateur), `setup.html`, `program.html`,
   `historique.html` (graphe des datas).
 
-1. Activer LittleFS (`board_build.filesystem = littlefs`) et créer le dossier `data/`.
-2. Créer le CSS maison + les pages statiques + le JS d'appel API.
-3. Embarquer Chart.js en local.
-4. Ajouter les endpoints `/api/config` et `/api/program` (GET/POST JSON).
-5. Remplacer les handlers par `serveStatic()` + endpoints JSON.
-6. Supprimer les helpers HTML (`htmlHead`, `htmlNav`, `cardBegin`, `htmlCheck`, `htmlFoot`).
-7. Upload des fichiers : `pio run -t uploadfs`.
+1. ✅ Activer LittleFS (`board_build.filesystem = littlefs`) et créer `data/`.
+2. ✅ Créer le CSS maison + les pages statiques + le JS d'appel API.
+3. ✅ Embarquer Chart.js en local (`data/chart.js`, ~200 Ko).
+4. ✅ Ajouter `/api/config` et `/api/program` (GET/POST JSON).
+5. ✅ `web_server` = `serveStatic()` + endpoints JSON (helpers HTML supprimés).
+6. ✅ Build du filesystem : `pio run -t buildfs` OK.
 
-> Le module `web_server` devient un serveur de fichiers statiques + endpoints
-> JSON, et toute l'UI vit dans `data/`.
+> Le module `web_server` sert désormais les fichiers statiques + les endpoints
+> JSON, et toute l'UI vit dans `data/`. Les handlers HTML générés en `String`
+> ont été supprimés.
+
+**Flash (important) : il faut flasher le firmware ET le filesystem.**
+```bash
+pio run -t upload      # firmware
+pio run -t uploadfs    # pages (à faire au moins une fois)
+```
 
 ## 8. Critères de validation
 
