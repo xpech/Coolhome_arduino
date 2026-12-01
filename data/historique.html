@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CoolHome - Historique</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="nav"></div>
+
+  <div class="container">
+    <div class="card">
+      <div class="card-header">Historique</div>
+      <div class="card-body">
+        <div class="chart-wrap"><canvas id="chart"></canvas></div>
+      </div>
+      <div class="card-footer">
+        <label style="max-width:260px">Type</label>
+        <select id="kind">
+          <option value="1">Température</option>
+          <option value="2">Humidité</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <script src="/chart.js"></script>
+  <script src="/common.js"></script>
+  <script>
+    renderNav('/historique');
+
+    let chart = null;
+    let allData = [];
+
+    async function load() {
+      const d = await getJSON('/json');
+      allData = d.datas || [];
+      draw();
+    }
+
+    function draw() {
+      const kind = parseInt(document.getElementById('kind').value, 10);
+      const pts = allData.filter(p => p.kind === kind);
+      const labels = pts.map(p => fmtTime(p.time));
+      const values = pts.map(p => p.value);
+
+      const data = {
+        labels,
+        datasets: [{
+          label: kind === 1 ? 'Température (°C)' : 'Humidité (%)',
+          data: values,
+          borderColor: kind === 1 ? '#dc2626' : '#2563eb',
+          backgroundColor: kind === 1 ? 'rgba(220,38,38,0.08)' : 'rgba(37,99,235,0.08)',
+          fill: true,
+          tension: 0.2,
+          pointRadius: 0
+        }]
+      };
+
+      if (chart) chart.destroy();
+      chart = new Chart(document.getElementById('chart'), {
+        type: 'line',
+        data,
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { maxTicksLimit: 10, autoSkip: true } }
+          }
+        }
+      });
+    }
+
+    document.getElementById('kind').addEventListener('change', draw);
+    load();
+  </script>
+</body>
+</html>

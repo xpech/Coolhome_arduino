@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CoolHome - Programme</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="nav"></div>
+
+  <div class="container">
+    <div class="card">
+      <div class="card-header">Programmation horaire</div>
+      <div class="card-body">
+        <div class="check"><input type="checkbox" id="mode_auto"><label for="mode_auto">Mode automatique actif</label></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Créneaux</div>
+      <div class="card-body">
+        <table>
+          <thead><tr><th>Heure</th><th>Minute</th><th>Consigne (°C)</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="card-footer">
+        <button class="btn primary" id="save">Enregistrer</button>
+        <button class="btn danger" id="reset">Réinitialiser</button>
+        <span id="status"></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+    renderNav('/program');
+
+    function buildRows(programs) {
+      const tbody = document.getElementById('rows');
+      tbody.innerHTML = '';
+      programs.forEach((p, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td><input type="number" min="-1" max="23" data-i="' + i + '" data-k="hour" value="' + (p.hour >= 0 ? p.hour : '') + '"></td>' +
+          '<td><input type="number" min="0" max="59" data-i="' + i + '" data-k="minute" value="' + (p.hour >= 0 ? p.minute : '0') + '"></td>' +
+          '<td><input type="number" step="0.5" min="0" max="50" data-i="' + i + '" data-k="temp" value="' + (p.hour >= 0 ? p.temp : '18') + '"></td>';
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function load() {
+      const p = await getJSON('/api/program');
+      document.getElementById('mode_auto').checked = !!p.mode_auto;
+      buildRows(p.programs);
+    }
+
+    function collect() {
+      const programs = [];
+      const inputs = document.querySelectorAll('#rows input');
+      for (let i = 0; i < 10; i++) {
+        const hour = parseInt(document.querySelector('input[data-i="' + i + '"][data-k="hour"]').value, 10);
+        const minute = parseInt(document.querySelector('input[data-i="' + i + '"][data-k="minute"]').value, 10) || 0;
+        const temp = parseFloat(document.querySelector('input[data-i="' + i + '"][data-k="temp"]').value) || 18;
+        programs.push({ hour: isNaN(hour) ? -1 : hour, minute, temp });
+      }
+      return { mode_auto: document.getElementById('mode_auto').checked, programs };
+    }
+
+    document.getElementById('save').addEventListener('click', async () => {
+      try {
+        const r = await postJSON('/api/program', collect());
+        document.getElementById('status').textContent = r.ok ? '✔ Enregistré' : 'Erreur';
+      } catch (e) {
+        document.getElementById('status').textContent = 'Erreur: ' + e;
+      }
+    });
+
+    document.getElementById('reset').addEventListener('click', async () => {
+      const empty = { mode_auto: document.getElementById('mode_auto').checked, programs: [] };
+      for (let i = 0; i < 10; i++) empty.programs.push({ hour: -1, minute: 0, temp: 18 });
+      try {
+        const r = await postJSON('/api/program', empty);
+        await load();
+        document.getElementById('status').textContent = r.ok ? '✔ Réinitialisé' : 'Erreur';
+      } catch (e) {
+        document.getElementById('status').textContent = 'Erreur: ' + e;
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>

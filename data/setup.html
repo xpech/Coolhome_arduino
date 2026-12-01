@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CoolHome - Setup</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="nav"></div>
+
+  <div class="container">
+
+    <div class="card">
+      <div class="card-header">Serveur CoolHome</div>
+      <div class="card-body">
+        <label>CoolHome ID (email)</label>
+        <input type="email" id="cloudlogin">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Capteurs &amp; modes</div>
+      <div class="card-body">
+        <div class="check"><input type="checkbox" id="sensor_dht"><label for="sensor_dht">DHT11</label></div>
+        <div class="check"><input type="checkbox" id="sensor_dallas"><label for="sensor_dallas">Dallas (one-wire)</label></div>
+        <div class="check"><input type="checkbox" id="mode_auto"><label for="mode_auto">Mode automatique</label></div>
+        <div class="check"><input type="checkbox" id="mode_pilot"><label for="mode_pilot">Pilotage fil pilote</label></div>
+        <div class="check"><input type="checkbox" id="mode_watering"><label for="mode_watering">Arrosage</label></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">WiFi</div>
+      <div class="card-body">
+        <label>SSID</label>
+        <input type="text" id="ssid" placeholder="Laisser vide pour ne pas changer">
+        <label>Mot de passe</label>
+        <input type="password" id="pass">
+      </div>
+    </div>
+
+    <button class="btn primary" id="save">Enregistrer</button>
+    <span id="status"></span>
+
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+    renderNav('/setup');
+
+    async function load() {
+      const c = await getJSON('/api/config');
+      document.getElementById('cloudlogin').value = c.cloudlogin;
+      document.getElementById('sensor_dht').checked = c.sensor_dht;
+      document.getElementById('sensor_dallas').checked = c.sensor_dallas;
+      document.getElementById('mode_auto').checked = c.mode_auto;
+      document.getElementById('mode_pilot').checked = c.mode_pilot;
+      document.getElementById('mode_watering').checked = c.mode_watering;
+    }
+
+    document.getElementById('save').addEventListener('click', async () => {
+      const ssid = document.getElementById('ssid').value;
+      const payload = {
+        cloudlogin: document.getElementById('cloudlogin').value,
+        sensor_dht: document.getElementById('sensor_dht').checked,
+        sensor_dallas: document.getElementById('sensor_dallas').checked,
+        mode_auto: document.getElementById('mode_auto').checked,
+        mode_pilot: document.getElementById('mode_pilot').checked,
+        mode_watering: document.getElementById('mode_watering').checked
+      };
+      if (ssid) {
+        payload.ssid = ssid;
+        payload.pass = document.getElementById('pass').value;
+      }
+      try {
+        const r = await postJSON('/api/config', payload);
+        document.getElementById('status').textContent = r.ok ? '✔ Enregistré' : 'Erreur';
+      } catch (e) {
+        document.getElementById('status').textContent = 'Erreur: ' + e;
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>

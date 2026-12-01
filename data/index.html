@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CoolHome</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="nav"></div>
+
+  <div class="container">
+
+    <div class="row">
+      <div class="col">
+        <div class="card">
+          <div class="card-header">Température</div>
+          <div class="card-body">
+            <span class="big" id="temperature">--</span>°
+            <div class="sub" id="tempSources"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <div class="card-header">Humidité</div>
+          <div class="card-body">
+            <span class="big" id="humidity">--</span>%
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Radiateur</div>
+      <div class="card-body">
+        <div id="heaterBtns"></div>
+        <div id="consigne"></div>
+        <div id="modeInfo"></div>
+      </div>
+      <div class="card-footer">
+        <a href="/sync" class="btn primary" id="syncBtn">Synchro Serveur</a>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+    renderNav('/');
+
+    async function refresh() {
+      const d = await getJSON('/json');
+      document.getElementById('temperature').textContent = d.temperature;
+      document.getElementById('humidity').textContent = d.humidity;
+
+      // boutons radiateur
+      const hb = document.getElementById('heaterBtns');
+      if (d.toaster) {
+        hb.innerHTML = '<a href="/off" class="btn warn">Radiateur : ON (cliquer pour éteindre)</a>';
+      } else {
+        hb.innerHTML = '<a href="/on" class="btn off">Radiateur : OFF (cliquer pour allumer)</a>';
+      }
+
+      // consigne serveur
+      const c = document.getElementById('consigne');
+      if (d.consigne < 0) c.innerHTML = '<p class="alert info">Pas de consigne serveur</p>';
+      else if (d.consigne === 0) c.innerHTML = '<p class="alert">Consigne Off</p>';
+      else c.innerHTML = '<p class="alert ok">Consigne On</p>';
+
+      // modes
+      const modes = [];
+      if (d.mode_auto) modes.push('Mode automatique (' + d.target + '°)');
+      if (d.mode_pilot) modes.push('Pilotage fil pilote');
+      if (d.mode_watering) modes.push('Arrosage');
+      document.getElementById('modeInfo').innerHTML = modes.length
+        ? '<p class="muted mt">' + modes.join(' · ') + '</p>'
+        : '<p class="muted mt">Aucun mode actif</p>';
+    }
+
+    // Le lien /on /off ne redirige pas sur une page inexistante :
+    // on intercepte et on rappelle refresh.
+    document.addEventListener('click', async (e) => {
+      const a = e.target.closest('a');
+      if (!a) return;
+      const href = a.getAttribute('href');
+      if (href === '/on' || href === '/off') {
+        e.preventDefault();
+        await getJSON(href);
+        refresh();
+      } else if (href === '/sync') {
+        e.preventDefault();
+        const r = await getJSON('/sync');
+        alert(r.ok ? 'Synchronisation OK' : 'Échec de la synchronisation');
+        refresh();
+      }
+    });
+
+    refresh();
+    setInterval(refresh, 15000);
+  </script>
+</body>
+</html>
