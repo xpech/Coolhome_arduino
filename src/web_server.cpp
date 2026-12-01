@@ -5,6 +5,7 @@
 #include "sensors.h"
 #include "heater.h"
 #include "wifi_manager.h"
+#include <ArduinoJson.h>
 #include <ESP8266WiFi.h>
 
 bool connectService(); // forward decl (module cloud)
@@ -30,95 +31,60 @@ void handleJSON() {
 
   updateDatas(); // lit les capteurs (voir plus bas)
 
-  // creation de la reponse
-  String response;
-  //server.send(200, F("application/json"), response.c_str());
-  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  DynamicJsonDocument doc(8192);
 
-  server.send(200, F("application/json"), "");
-  /*
-    Serial.println("fin");
-    server.sendContent("");
-    server.client().stop();
-  */
-  server.sendContent(F("{ \"temperature\": "));
-  server.sendContent(String(temperature));
-  server.sendContent(F(", \"humidity\" :  "));
-  server.sendContent(String(humidity));
-  server.sendContent(", \"toaster\" :  ");
-  server.sendContent(String(toaster));
-  server.sendContent(", \"datas\" : [");
+  doc["temperature"] = temperature;
+  doc["humidity"] = humidity;
+  doc["toaster"] = toaster;
 
-
+  // Historique des mesures (anneau circulaire sw_history)
+  JsonArray datas = doc.createNestedArray("datas");
   int hp = sw_data_pos;
   if (sw_data_pos_full)
   {
-    while (hp != SW_H_LENGTH)
+    while (hp < SW_H_LENGTH)
     {
       if (sw_history[hp].ts > 0)
-        server.sendContent( "{ time:" + String(sw_history[hp].ts) +
-                            ", kind:" + String(sw_history[hp].kind) +
-                            ", value:" + String(sw_history[hp].value) +
-                            ", sensor:" + String(sw_history[hp].sensor) + "},");
+      {
+        JsonObject o = datas.createNestedObject();
+        o["time"] = sw_history[hp].ts;
+        o["kind"] = sw_history[hp].kind;
+        o["value"] = sw_history[hp].value;
+        o["sensor"] = sw_history[hp].sensor;
+      }
       hp++;
     }
   }
-
-
   hp = 0;
-  Serial.print("sw_data_pos : ");
-  Serial.println(sw_data_pos);
-  while (hp < sw_data_pos)
+  while (hp < sw_data_pos && hp < SW_H_LENGTH)
   {
     if (sw_history[hp].ts > 0)
-      server.sendContent( "{ time:" + String(sw_history[hp].ts) +
-                          ", kind:" + String(sw_history[hp].kind) +
-                          ", value:" + String(sw_history[hp].value) +
-                          ", sensor:" + String(sw_history[hp].sensor) + "},");
+    {
+      JsonObject o = datas.createNestedObject();
+      o["time"] = sw_history[hp].ts;
+      o["kind"] = sw_history[hp].kind;
+      o["value"] = sw_history[hp].value;
+      o["sensor"] = sw_history[hp].sensor;
+    }
     hp++;
   }
-  server.sendContent( "],\"temperatures\" : [");
-  bool addsep = false;
+
+  // Historique horaire (de currenthour+1 .. DATA_HISTORY-1 puis 0 .. currenthour)
+  JsonArray temperaturesArr = doc.createNestedArray("temperatures");
   for (int i = currenthour + 1; i < DATA_HISTORY; i++)
-  {
-    String response;
-    if (addsep) response.concat(","); else addsep = true;
-    response.concat(temperatures[i]);
-    server.sendContent(response);
-  }
+    temperaturesArr.add(temperatures[i]);
   for (int i = 0; i <= currenthour; i++)
-  {
-    String response;
-    if (addsep) response.concat(","); else addsep = true;
-    response.concat(temperatures[i]);
-    server.sendContent(response);
+    temperaturesArr.add(temperatures[i]);
 
-  }
-  server.sendContent("]");
-  server.sendContent(", \"humidities\" : [");
-  addsep = false;
+  JsonArray humiditiesArr = doc.createNestedArray("humidities");
   for (int i = currenthour + 1; i < DATA_HISTORY; i++)
-  {
-    String response;
-    if (addsep) response.concat(","); else addsep = true;
-    response.concat(humidities[i]);
-    server.sendContent(response);
-  }
+    humiditiesArr.add(humidities[i]);
   for (int i = 0; i <= currenthour; i++)
-  {
-    String response;
-    
-    if (addsep) response.concat(","); else addsep = true;
-    response.concat(humidities[i]);
-    server.sendContent(response);
-  }
-  server.sendContent(F("]}"));
+    humiditiesArr.add(humidities[i]);
 
-  server.sendContent("");
-  server.client().stop();
-
-  // envoie de la reponse au client
-  // server.send(200, F("application/json"), response.c_str());
+  String response;
+  serializeJson(doc, response);
+  server.send(200, F("application/json"), response);
 
   // on eteint la led :)
   digitalWrite(led, 0);
