@@ -69,19 +69,6 @@ void handleJSON() {
     hp++;
   }
 
-  // Historique horaire (de currenthour+1 .. DATA_HISTORY-1 puis 0 .. currenthour)
-  JsonArray temperaturesArr = doc.createNestedArray("temperatures");
-  for (int i = currenthour + 1; i < DATA_HISTORY; i++)
-    temperaturesArr.add(temperatures[i]);
-  for (int i = 0; i <= currenthour; i++)
-    temperaturesArr.add(temperatures[i]);
-
-  JsonArray humiditiesArr = doc.createNestedArray("humidities");
-  for (int i = currenthour + 1; i < DATA_HISTORY; i++)
-    humiditiesArr.add(humidities[i]);
-  for (int i = 0; i <= currenthour; i++)
-    humiditiesArr.add(humidities[i]);
-
   String response;
   serializeJson(doc, response);
   server.send(200, F("application/json"), response);

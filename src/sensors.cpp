@@ -18,15 +18,10 @@ float dallas_temp = 0.0;
 float temperature = 0.0;
 float humidity = 0.0;
 
-float temperatures[DATA_HISTORY]; // DATA_HISTORY h de temperatures
-float humidities[DATA_HISTORY]; // DATA_HISTORY h
-
 int sw_data_pos = -1;
 int sw_data_pos_full = 0;
 
 sw_data sw_history[SW_H_LENGTH];
-
-int currenthour = -1; // heure actuelle : attention 0 au demarrage de la bête
 
 int sw_data_h = -1;
 

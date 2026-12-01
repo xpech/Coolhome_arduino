@@ -13,7 +13,7 @@
 #define DHTTYPE DHT11
 #define ONE_WIRE_BUS D4
 
-#define DATA_HISTORY 48  // nombre d'heures pour l'historique
+#define DATA_HISTORY 48  // note: plus utilisé (historique = sw_history)
 #define SW_H_LENGTH 1024
 
 #define DK_TEMP 1
@@ -40,12 +40,9 @@ extern float temperature;
 extern float humidity;
 
 // historique
-extern float temperatures[DATA_HISTORY];
-extern float humidities[DATA_HISTORY];
 extern sw_data sw_history[SW_H_LENGTH];
 extern int sw_data_pos;
 extern int sw_data_pos_full;
-extern int currenthour;
 
 void sensors_setup();
 int updateDatas();
