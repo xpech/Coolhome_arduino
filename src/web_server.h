@@ -10,22 +10,18 @@ extern ESP8266HTTPUpdateServer httpUpdater;
 
 extern String lastHttpResponse;
 extern String lastHttpRequest;
-extern String httpSecure;
+
+// Initialise LittleFS + enregistre les routes (appelé depuis setup())
+void web_server_setup();
 
 // handlers
 void handleJSON();
-void handleSetup();
-void handleHome();
-void handleProgram();
 void handleOn();
 void handleSync();
 void handleOff();
 
-// html helpers
-String htmlCheck(String title, String name, bool state);
-String htmlNav();
-String cardBegin(String title);
-String htmlHead(String title, int refresh);
-String htmlFoot();
+// API JSON
+void handleApiConfig();   // GET/POST /api/config
+void handleApiProgram();  // GET/POST /api/program
 
 #endif

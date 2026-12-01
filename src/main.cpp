@@ -128,15 +128,7 @@ void setup()
   sensors_setup();
 
   Serial.print("Start Http Server: ");
-  // definition des callback pour le server web
-  server.on("/json", handleJSON);
-  server.on("/on", handleOn);
-  server.on("/off", handleOff);
-  server.on("/", handleHome);
-  server.on("/setup", handleSetup);
-  server.on("/program", handleProgram);
-
-  server.on("/sync", handleSync);
+  web_server_setup(); // LittleFS + routes (web + API JSON)
 
   // mise a jour OTA
   httpUpdater.setup(&server);

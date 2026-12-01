@@ -142,19 +142,26 @@ src/
 ### Phase 3 — UI statique (HTML + JS dans LittleFS)
 
 Objectif : remplacer la génération HTML par `String` par des pages statiques
-servies depuis LittleFS, alimentées en JS via l'endpoint `/json`.
+servies depuis LittleFS, alimentées en JS via une API JSON.
+
+**Choix d'architecture (validés le 2026-12-01) :**
+- **CSS maison minimal** (pas de Bootstrap/jQuery → UI légère, sans dépendance).
+- **Chart.js en local** pour le graphe d'historique.
+- **API JSON dédiée** : `GET/POST /api/config` et `GET/POST /api/program`,
+  plus `GET /json` (état courant + historique) enrichi.
+- **4 pages** : `index.html` (état + radiateur), `setup.html`, `program.html`,
+  `historique.html` (graphe des datas).
 
 1. Activer LittleFS (`board_build.filesystem = littlefs`) et créer le dossier `data/`.
-2. Créer les pages statiques (`index.html`, `setup.html`, `program.html`) + CSS/JS.
-3. Embarquer Bootstrap/jQuery **en local** (plus de dépendance CDN → UI hors-ligne).
-4. Faire évoluer `/json` pour exposer tout ce dont l'UI a besoin (état, consigne,
-   programmation, historique).
-5. Remplacer les handlers par `server.serveStatic()` + endpoints JSON.
+2. Créer le CSS maison + les pages statiques + le JS d'appel API.
+3. Embarquer Chart.js en local.
+4. Ajouter les endpoints `/api/config` et `/api/program` (GET/POST JSON).
+5. Remplacer les handlers par `serveStatic()` + endpoints JSON.
 6. Supprimer les helpers HTML (`htmlHead`, `htmlNav`, `cardBegin`, `htmlCheck`, `htmlFoot`).
 7. Upload des fichiers : `pio run -t uploadfs`.
 
-> Le module `web_server` devient alors un simple serveur de fichiers statiques
-> + endpoints JSON, et toute l'UI vit dans `data/`.
+> Le module `web_server` devient un serveur de fichiers statiques + endpoints
+> JSON, et toute l'UI vit dans `data/`.
 
 ## 8. Critères de validation
 
