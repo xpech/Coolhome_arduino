@@ -7,7 +7,7 @@
 #include "web_server.h"
 #include "wifi_manager.h"
 #include <ArduinoJson.h>
-#include <WiFiClient.h>
+#include <WiFiClientSecure.h>
 #include <ESP8266HTTPClient.h>
 #include <ESP8266httpUpdate.h>
 #include <ESP8266WiFi.h>
@@ -16,7 +16,7 @@ int HttpUpdatePeriod = 60 * 5;
 
 time_t lastHttpUpdate = 0;
 
-String host = "http://coolhome.ovh/api";
+String host = "https://coolhome.ovh/api";
 
 /*
   Send data to coolhome server
@@ -42,7 +42,13 @@ bool connectService()
 {
   Serial.println("connectService");
   updateDatas();
-  WiFiClient client;
+
+  // Client TLS sans validation de certificat : le tunnel est chiffré mais on
+  // accepte n'importe quel certificat (pas de CA embarquée, pas de fingerprint).
+  // Objectif : rester compatible avec un serveur qui ferme le HTTP classique.
+  WiFiClientSecure client;
+  client.setInsecure();
+
   HTTPClient http;
   if (http.begin(client, host))
   {
