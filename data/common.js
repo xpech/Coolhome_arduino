@@ -34,10 +34,11 @@ function nav(active) {
 function renderNav(active) {
   const h = document.getElementById('nav');
   if (h) h.innerHTML = nav(active);
-  // remplir la méta (version, chip id, date)
+  // remplir la méta (version, plateforme, état)
   getJSON('/json').then(d => {
     const m = document.getElementById('meta');
-    if (m) m.textContent = 'temp ' + d.temperature + '° · ' + d.humidity + '%';
+    if (m) m.textContent = 'v' + d.version + ' (' + d.platform + ') · ' +
+                           d.temperature + '° · ' + d.humidity + '%';
   }).catch(() => {});
 }
 

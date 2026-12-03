@@ -43,6 +43,13 @@
       </div>
     </div>
 
+    <div class="card">
+      <div class="card-header">Informations</div>
+      <div class="card-body">
+        <p class="muted" id="info"></p>
+      </div>
+    </div>
+
   </div>
 
   <script src="/common.js"></script>
@@ -76,6 +83,10 @@
       document.getElementById('modeInfo').innerHTML = modes.length
         ? '<p class="muted mt">' + modes.join(' · ') + '</p>'
         : '<p class="muted mt">Aucun mode actif</p>';
+
+      // infos version
+      document.getElementById('info').textContent =
+        'Firmware v' + d.version + ' · ' + d.platform;
     }
 
     // Le lien /on /off ne redirige pas sur une page inexistante :

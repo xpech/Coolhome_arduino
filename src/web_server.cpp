@@ -76,7 +76,13 @@ void handleJSON() {
   server.setContentLength(CONTENT_LENGTH_UNKNOWN);
   server.send(200, F("application/json"), "");
 
-  server.sendContent(F("{\"temperature\":"));
+  server.sendContent(F("{\"version\":"));
+  server.sendContent(String(SW_VERSION));
+  server.sendContent(F(",\"platform\":\""));
+  server.sendContent(SW_PLATFORM);
+  server.sendContent(F("\""));
+
+  server.sendContent(F(",\"temperature\":"));
   server.sendContent(String(safeTemp));
   server.sendContent(F(",\"humidity\":"));
   server.sendContent(String(safeHum));
