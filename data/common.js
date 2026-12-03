@@ -37,7 +37,7 @@ function renderNav(active) {
   // remplir la méta (version, plateforme, état)
   getJSON('/json').then(d => {
     const m = document.getElementById('meta');
-    if (m) m.textContent = 'v' + d.version + ' (' + d.platform + ') · ' +
+    if (m) m.textContent = 'v' + d.version + ' (' + d.build + ') · ' +
                            d.temperature + '° · ' + d.humidity + '%';
   }).catch(() => {});
 }

@@ -78,7 +78,9 @@ void handleJSON() {
 
   server.sendContent(F("{\"version\":"));
   server.sendContent(String(SW_VERSION));
-  server.sendContent(F(",\"platform\":\""));
+  server.sendContent(F(",\"build\":\""));
+  server.sendContent(SW_BUILD);
+  server.sendContent(F("\",\"platform\":\""));
   server.sendContent(SW_PLATFORM);
   server.sendContent(F("\""));
 
