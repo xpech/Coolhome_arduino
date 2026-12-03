@@ -23,5 +23,6 @@ void handleOff();
 // API JSON
 void handleApiConfig();   // GET/POST /api/config
 void handleApiProgram();  // GET/POST /api/program
+void handleApiScan();     // GET /api/scan (liste des SSID)
 
 #endif

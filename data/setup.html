@@ -35,6 +35,9 @@
       <div class="card-body">
         <label>SSID</label>
         <input type="text" id="ssid" placeholder="Laisser vide pour ne pas changer">
+        <button class="btn mt" id="scanBtn" type="button">Scanner les réseaux</button>
+        <select id="ssidList" class="mt" size="6" style="display:none"></select>
+        <div id="scanStatus" class="muted mt"></div>
         <label>Mot de passe</label>
         <input type="password" id="pass">
       </div>
@@ -82,6 +85,41 @@
     });
 
     load();
+
+    // Recherche WiFi à la demande
+    const scanBtn = document.getElementById('scanBtn');
+    const ssidList = document.getElementById('ssidList');
+    const scanStatus = document.getElementById('scanStatus');
+
+    scanBtn.addEventListener('click', async () => {
+      scanBtn.disabled = true;
+      scanStatus.textContent = 'Scan en cours (~2 s)...';
+      try {
+        const r = await getJSON('/api/scan');
+        const ssids = r.ssids || [];
+        if (ssids.length === 0) {
+          scanStatus.textContent = 'Aucun réseau trouvé.';
+          ssidList.style.display = 'none';
+        } else {
+          ssidList.innerHTML = '';
+          ssids.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.ssid;
+            opt.textContent = s.ssid + ' (' + s.rssi + ' dBm' + (s.secure ? ' · sécurisé' : '') + ')';
+            ssidList.appendChild(opt);
+          });
+          ssidList.style.display = 'block';
+          scanStatus.textContent = ssids.length + ' réseau(x) trouvé(s).';
+        }
+      } catch (e) {
+        scanStatus.textContent = 'Erreur scan: ' + e;
+      }
+      scanBtn.disabled = false;
+    });
+
+    ssidList.addEventListener('change', () => {
+      document.getElementById('ssid').value = ssidList.value;
+    });
   </script>
 </body>
 </html>

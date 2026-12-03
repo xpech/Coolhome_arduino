@@ -41,6 +41,7 @@ void web_server_setup()
   // API JSON (config & programmation)
   server.on("/api/config", handleApiConfig);
   server.on("/api/program", handleApiProgram);
+  server.on("/api/scan", handleApiScan);
 
   // Pages statiques servies depuis LittleFS
   server.serveStatic("/", LittleFS, "/index.html");
@@ -280,4 +281,24 @@ void handleSync() {
 void handleOff() {
   stopToaster();
   server.send(200, F("application/json"), F("{\"ok\":true,\"toaster\":0}"));
+}
+
+/*
+  GET /api/scan -> lance un scan WiFi (à la demande) et renvoie la liste des SSID
+*/
+void handleApiScan()
+{
+  int n = WiFi.scanNetworks();
+  DynamicJsonDocument doc(2048);
+  JsonArray arr = doc.createNestedArray("ssids");
+  for (int i = 0; i < n; i++)
+  {
+    JsonObject o = arr.createNestedObject();
+    o["ssid"] = WiFi.SSID(i);
+    o["rssi"] = WiFi.RSSI(i);
+    o["secure"] = (WiFi.encryptionType(i) != ENC_TYPE_NONE);
+  }
+  String response;
+  serializeJson(doc, response);
+  server.send(200, F("application/json"), response);
 }
