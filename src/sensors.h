@@ -14,7 +14,7 @@
 #define ONE_WIRE_BUS D4
 
 #define DATA_HISTORY 48  // note: plus utilisé (historique = sw_history)
-#define SW_H_LENGTH 1024
+#define SW_H_LENGTH 128   // historique (anneau circulaire) : 128 entrées ≈ 1,7 jour à 3 mesures/h
 
 #define DK_TEMP 1
 #define DK_HUM 2
