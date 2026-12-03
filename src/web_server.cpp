@@ -43,6 +43,10 @@ void web_server_setup()
   server.on("/api/program", handleApiProgram);
   server.on("/api/scan", handleApiScan);
 
+  // Mise à jour OTA : la route /update doit être montée AVANT serveStatic
+  // pour ne pas être capturée par le serveur de fichiers.
+  httpUpdater.setup(&server);
+
   // Pages statiques servies depuis LittleFS
   server.serveStatic("/", LittleFS, "/index.html");
   server.serveStatic("/setup", LittleFS, "/setup.html");
@@ -55,6 +59,10 @@ void web_server_setup()
   handle http reponse /
   standard : renvoie les donnees au format JSON (facile a utiliser)
   { "temperature" : 12.0, "humidity" : 50.0, "toaster" : 0, datas : [...] }
+
+  NB : construit en streaming (sendContent) pour ne jamais allouer un gros
+  buffer contigu — la heap fragmentée de l'ESP8266 faisait échouer le malloc
+  d'un DynamicJsonDocument de 8+ Ko, produisant "{}".
 */
 void handleJSON() {
 
@@ -62,25 +70,38 @@ void handleJSON() {
 
   updateDatas(); // lit les capteurs (voir plus bas)
 
-  DynamicJsonDocument doc(16384);
+  float safeTemp = isnan(temperature) ? -100.0f : temperature;
+  float safeHum  = isnan(humidity)  ? -100.0f : humidity;
 
-  doc["temperature"] = temperature;
-  doc["humidity"] = humidity;
-  doc["toaster"] = toaster;
-  doc["consigne"] = httpConsigne;
+  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server.send(200, F("application/json"), "");
 
-  // Modes et capteurs actifs (pour l'UI)
-  doc["mode_auto"] = is_mode(MODE_AUTO);
-  doc["mode_pilot"] = is_mode(MODE_PILOT);
-  doc["mode_watering"] = is_mode(MODE_WATERING);
-  doc["sensor_dht"] = is_sensor(SID_DHT);
-  doc["sensor_dallas"] = is_sensor(SID_DALLAS);
+  server.sendContent(F("{\"temperature\":"));
+  server.sendContent(String(safeTemp));
+  server.sendContent(F(",\"humidity\":"));
+  server.sendContent(String(safeHum));
+  server.sendContent(F(",\"toaster\":"));
+  server.sendContent(String(toaster));
+  server.sendContent(F(",\"consigne\":"));
+  server.sendContent(String(httpConsigne));
 
-  // Target courant (mode auto)
-  doc["target"] = getTarget();
+  server.sendContent(F(",\"mode_auto\":"));
+  server.sendContent(String(is_mode(MODE_AUTO)));
+  server.sendContent(F(",\"mode_pilot\":"));
+  server.sendContent(String(is_mode(MODE_PILOT)));
+  server.sendContent(F(",\"mode_watering\":"));
+  server.sendContent(String(is_mode(MODE_WATERING)));
+  server.sendContent(F(",\"sensor_dht\":"));
+  server.sendContent(String(is_sensor(SID_DHT)));
+  server.sendContent(F(",\"sensor_dallas\":"));
+  server.sendContent(String(is_sensor(SID_DALLAS)));
 
-  // Historique des mesures (anneau circulaire sw_history)
-  JsonArray datas = doc.createNestedArray("datas");
+  server.sendContent(F(",\"target\":"));
+  server.sendContent(String(getTarget()));
+
+  server.sendContent(F(",\"datas\":["));
+
+  bool first = true;
   int hp = sw_data_pos;
   if (sw_data_pos_full)
   {
@@ -88,11 +109,17 @@ void handleJSON() {
     {
       if (sw_history[hp].ts > 0)
       {
-        JsonObject o = datas.createNestedObject();
-        o["time"] = sw_history[hp].ts;
-        o["kind"] = sw_history[hp].kind;
-        o["value"] = sw_history[hp].value;
-        o["sensor"] = sw_history[hp].sensor;
+        if (!first) server.sendContent(F(","));
+        first = false;
+        server.sendContent(F("{\"time\":"));
+        server.sendContent(String(sw_history[hp].ts));
+        server.sendContent(F(",\"kind\":"));
+        server.sendContent(String(sw_history[hp].kind));
+        server.sendContent(F(",\"value\":"));
+        server.sendContent(String(sw_history[hp].value));
+        server.sendContent(F(",\"sensor\":"));
+        server.sendContent(String(sw_history[hp].sensor));
+        server.sendContent(F("}"));
       }
       hp++;
     }
@@ -102,18 +129,24 @@ void handleJSON() {
   {
     if (sw_history[hp].ts > 0)
     {
-      JsonObject o = datas.createNestedObject();
-      o["time"] = sw_history[hp].ts;
-      o["kind"] = sw_history[hp].kind;
-      o["value"] = sw_history[hp].value;
-      o["sensor"] = sw_history[hp].sensor;
+      if (!first) server.sendContent(F(","));
+      first = false;
+      server.sendContent(F("{\"time\":"));
+      server.sendContent(String(sw_history[hp].ts));
+      server.sendContent(F(",\"kind\":"));
+      server.sendContent(String(sw_history[hp].kind));
+      server.sendContent(F(",\"value\":"));
+      server.sendContent(String(sw_history[hp].value));
+      server.sendContent(F(",\"sensor\":"));
+      server.sendContent(String(sw_history[hp].sensor));
+      server.sendContent(F("}"));
     }
     hp++;
   }
 
-  String response;
-  serializeJson(doc, response);
-  server.send(200, F("application/json"), response);
+  server.sendContent(F("]}"));
+  server.sendContent("");
+  server.client().stop();
 
   // on eteint la led :)
   digitalWrite(led, 0);

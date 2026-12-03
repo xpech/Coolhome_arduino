@@ -128,10 +128,8 @@ void setup()
   sensors_setup();
 
   Serial.print("Start Http Server: ");
-  web_server_setup(); // LittleFS + routes (web + API JSON)
+  web_server_setup(); // LittleFS + routes (web + API JSON + OTA)
 
-  // mise a jour OTA
-  httpUpdater.setup(&server);
   // demarrage du server web
   server.begin();
   Serial.println("started");
