@@ -135,7 +135,9 @@ bool connectService()
       } else 
         setToaster(heat_cons);
       
-      httpConsigne = 1;
+      // httpConsigne mémorise la consigne réellement reçue du serveur
+      // (-1 = jamais contacté, 0 = off, 1 = on)
+      httpConsigne = heat_cons ? 1 : 0;
      
       if (resp["version"])
       {
