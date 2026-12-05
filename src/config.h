@@ -12,8 +12,29 @@
 #define SID_DHT 1
 #define SID_DALLAS 2
 
+/* Nombre max de créneaux de programmation */
+#define PROG_MAX 10
+
+/* Magic en tête de Config : détecte un changement de layout EEPROM */
+#define CONFIG_MAGIC 0x43484D31UL  // "CHM1"
+
+/*
+   Masque des jours, même convention que le serveur :
+   bit (2 << N) avec N = 1 (lundi) .. 7 (dimanche).
+   weekday == 0 -> s'applique tous les jours (compat local / legacy).
+*/
+#define DOW_MONDAY    (2 << 1)
+#define DOW_TUESDAY   (2 << 2)
+#define DOW_WEDNESDAY (2 << 3)
+#define DOW_THURSDAY  (2 << 4)
+#define DOW_FRIDAY    (2 << 5)
+#define DOW_SATURDAY  (2 << 6)
+#define DOW_SUNDAY    (2 << 7)
+#define DOW_ALL       (DOW_MONDAY | DOW_TUESDAY | DOW_WEDNESDAY | DOW_THURSDAY | DOW_FRIDAY | DOW_SATURDAY | DOW_SUNDAY)
+
 struct program
 {
+  int weekday; // bitmask des jours (cf. DOW_*)
   int hour;
   int minute;
   float temp;
@@ -27,6 +48,7 @@ struct SatPort {
 };
 
 struct Config {
+  uint32_t magic; // CONFIG_MAGIC
   int setup_ok;
   char wifi_ssid[50];
   char wifi_pass[50];
@@ -36,7 +58,8 @@ struct Config {
   long sensors; //
   char timezone[50];
   long mode; // 1 : automatique
-  program programs[10];
+  long plan_version; // version du plan synchronisée avec le serveur (-1 = jamais)
+  program programs[PROG_MAX];
   char hostname[50];
   char cloudlogin[100];
   SatPort ports[10];

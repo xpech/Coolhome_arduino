@@ -12,41 +12,45 @@ boolean on_watering = false;
 unsigned long last_watering = 0;
 unsigned long last_watering_date = 0;
 
+// Masque du jour courant, même convention que le serveur :
+// N = 1 (lundi) .. 7 (dimanche) -> bit (2 << N).
+static int todayWeekdayMask()
+{
+  // ezTime : weekday() -> 1 = dimanche .. 7 = samedi
+  int w = timezone.weekday();
+  int n = (w == 1) ? 7 : (w - 1); // 1 = lundi .. 7 = dimanche
+  return 2 << n;
+}
+
 float getTarget()
 {
-  bool found = false;
   int h = timezone.hour();
   int m = timezone.minute();
+  int mask = todayWeekdayMask();
   Serial.printf("get target for %d:%d\n", h, m);
-  // strdebug = "<div>getTarget h=" + String(h) +":"+ String(m) + "</div>";
 
   float last = 0.0;
   float target = 0.0;
-  for (int i = 0; i < 10; i++)
+  bool found = false;
+  for (int i = 0; i < PROG_MAX; i++)
   {
-    // strdebug += "<div>" + String(i) + "</div>";
-
     if (myconf.programs[i].hour >= 0)
     {
-      //Serial.printf("programs[%d].hour = %d\n", i, myconf.programs[i].hour);
-      last = myconf.programs[i].temp;
-      // strdebug += "<div>last:" + String(last) + "</div>";
+      // weekday == 0 -> tous les jours (compat legacy/local)
+      int wd = myconf.programs[i].weekday;
+      if (wd != 0 && (wd & mask) == 0) continue;
 
+      last = myconf.programs[i].temp;
       if (
         myconf.programs[i].hour < h ||
         (myconf.programs[i].hour == h &&
          myconf.programs[i].minute <= m))
       {
-        // strdebug += "<div>match ! " + String(i) + " hour : " + String(myconf.programs[i].hour) + "</div>";
-        last = myconf.programs[i].temp;
         target = last;
         found = true;
-        //Serial.printf("last = %f  // target = %f \n", last, target);
-      } // else strdebug += "<div>NOT MATCH ! " + String(i) + " hour : " + String(myconf.programs[i].hour) + ":" +String(myconf.programs[i].minute) + "</div>";
+      }
     }
   }
-  //strdebug += "<div> out target = "+ String(target)+ "</div>";
-  //strdebug += "<div> out last = "+ String(last)+ "</div>";
   if (!found) target = last;
   return target;
 }

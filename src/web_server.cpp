@@ -248,9 +248,10 @@ void handleApiProgram()
       int i = 0;
       for (JsonObject p : arr)
       {
-        if (i >= 10) break;
+        if (i >= PROG_MAX) break;
         if (p.containsKey("hour"))
         {
+          myconf.programs[i].weekday = p["weekday"] | DOW_ALL;
           int h = p["hour"] | -1;
           if (h >= 0 && h < 24)
           {
@@ -280,9 +281,10 @@ void handleApiProgram()
   DynamicJsonDocument doc(2048);
   doc["mode_auto"] = is_mode(MODE_AUTO);
   JsonArray arr = doc.createNestedArray("programs");
-  for (int i = 0; i < 10; i++)
+  for (int i = 0; i < PROG_MAX; i++)
   {
     JsonObject o = arr.createNestedObject();
+    o["weekday"] = myconf.programs[i].weekday;
     o["hour"] = myconf.programs[i].hour;
     o["minute"] = myconf.programs[i].minute;
     o["temp"] = myconf.programs[i].temp;

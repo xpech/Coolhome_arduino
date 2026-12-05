@@ -11,6 +11,7 @@
 #include <ESP8266HTTPClient.h>
 #include <ESP8266httpUpdate.h>
 #include <ESP8266WiFi.h>
+#include <string.h>
 
 int HttpUpdatePeriod = 60 * 5;
 
@@ -144,6 +145,40 @@ bool connectService()
       // httpConsigne mémorise la consigne réellement reçue du serveur
       // (-1 = jamais contacté, 0 = off, 1 = on)
       httpConsigne = heat_cons ? 1 : 0;
+
+      // Synchronisation de la programmation (plan) : on ne réécrit l'EEPROM
+      // que si la version serveur diffère de la version stockée.
+      if (resp.containsKey("plan_version"))
+      {
+        long pv = resp["plan_version"] | -1;
+        if (pv != myconf.plan_version)
+        {
+          JsonArray plan = resp["plan"].as<JsonArray>();
+          if (!plan.isNull())
+          {
+            int i = 0;
+            for (JsonObject p : plan)
+            {
+              if (i >= PROG_MAX) break;
+              myconf.programs[i].weekday = p["weekday"] | DOW_ALL;
+              const char* start = p["start"] | "";
+              int h = -1, m = 0;
+              if (strlen(start) >= 5)
+              {
+                h = (start[0] - '0') * 10 + (start[1] - '0');
+                m = (start[3] - '0') * 10 + (start[4] - '0');
+              }
+              myconf.programs[i].hour = h;
+              myconf.programs[i].minute = m;
+              myconf.programs[i].temp = p["temp"] | 18.0;
+              i++;
+            }
+            myconf.plan_version = pv;
+            conf_save();
+            Serial.printf("Plan synchronise (version %ld, %d creneaux)\n", pv, i);
+          }
+        }
+      }
      
       if (resp["version"])
       {

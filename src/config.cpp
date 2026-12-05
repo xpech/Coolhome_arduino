@@ -1,5 +1,6 @@
 #include "config.h"
 #include <EEPROM.h>
+#include <string.h>
 
 Config myconf;  // global conf object
 
@@ -9,6 +10,24 @@ void conf_load()
   Serial.println(sizeof(myconf));
   EEPROM.begin(sizeof(myconf));
   EEPROM.get(0, myconf);
+  if (myconf.magic != CONFIG_MAGIC)
+  {
+    // Layout EEPROM inconnu (premier démarrage ou changement de structure) :
+    // on repart de valeurs par défaut (setup_ok = 0 -> mode point d'accès).
+    Serial.println("Config invalide -> valeurs par defaut");
+    memset(&myconf, 0, sizeof(myconf));
+    myconf.magic = CONFIG_MAGIC;
+    myconf.setup_ok = 0;
+    myconf.plan_version = -1;
+    for (int i = 0; i < PROG_MAX; i++)
+    {
+      myconf.programs[i].weekday = DOW_ALL;
+      myconf.programs[i].hour = -1;
+      myconf.programs[i].minute = 0;
+      myconf.programs[i].temp = 18.0;
+    }
+    conf_save();
+  }
 }
 
 void conf_save()

@@ -21,7 +21,7 @@
       <div class="card-header">Créneaux</div>
       <div class="card-body">
         <table>
-          <thead><tr><th>Heure</th><th>Minute</th><th>Consigne (°C)</th></tr></thead>
+          <thead><tr><th>Jours</th><th>Heure</th><th>Minute</th><th>Consigne (°C)</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -37,12 +37,22 @@
   <script>
     renderNav('/program');
 
+    // Jours de la semaine, même convention bitmask que le serveur :
+    // bit (2 << N), N = 1 (lundi) .. 7 (dimanche).
+    const DOW = [['Lun', 4], ['Mar', 8], ['Mer', 16], ['Jeu', 32], ['Ven', 64], ['Sam', 128], ['Dim', 256]];
+    const DOW_ALL = DOW.reduce((s, d) => s + d[1], 0);
+
     function buildRows(programs) {
       const tbody = document.getElementById('rows');
       tbody.innerHTML = '';
       programs.forEach((p, i) => {
         const tr = document.createElement('tr');
+        const wd = (p.weekday || DOW_ALL); // 0 = tous les jours
+        const checks = DOW.map(([label, bit]) =>
+          '<label class="dow"><input type="checkbox" data-i="' + i + '" data-dow="' + bit + '"' + ((wd & bit) ? ' checked' : '') + '>' + label + '</label>'
+        ).join('');
         tr.innerHTML =
+          '<td>' + checks + '</td>' +
           '<td><input type="number" min="-1" max="23" data-i="' + i + '" data-k="hour" value="' + (p.hour >= 0 ? p.hour : '') + '"></td>' +
           '<td><input type="number" min="0" max="59" data-i="' + i + '" data-k="minute" value="' + (p.hour >= 0 ? p.minute : '0') + '"></td>' +
           '<td><input type="number" step="0.5" min="0" max="50" data-i="' + i + '" data-k="temp" value="' + (p.hour >= 0 ? p.temp : '18') + '"></td>';
@@ -58,12 +68,15 @@
 
     function collect() {
       const programs = [];
-      const inputs = document.querySelectorAll('#rows input');
       for (let i = 0; i < 10; i++) {
         const hour = parseInt(document.querySelector('input[data-i="' + i + '"][data-k="hour"]').value, 10);
         const minute = parseInt(document.querySelector('input[data-i="' + i + '"][data-k="minute"]').value, 10) || 0;
         const temp = parseFloat(document.querySelector('input[data-i="' + i + '"][data-k="temp"]').value) || 18;
-        programs.push({ hour: isNaN(hour) ? -1 : hour, minute, temp });
+        let weekday = 0;
+        document.querySelectorAll('input[data-i="' + i + '"][data-dow]').forEach(c => {
+          if (c.checked) weekday += parseInt(c.dataset.dow, 10);
+        });
+        programs.push({ weekday, hour: isNaN(hour) ? -1 : hour, minute, temp });
       }
       return { mode_auto: document.getElementById('mode_auto').checked, programs };
     }
@@ -79,7 +92,7 @@
 
     document.getElementById('reset').addEventListener('click', async () => {
       const empty = { mode_auto: document.getElementById('mode_auto').checked, programs: [] };
-      for (let i = 0; i < 10; i++) empty.programs.push({ hour: -1, minute: 0, temp: 18 });
+      for (let i = 0; i < 10; i++) empty.programs.push({ weekday: DOW_ALL, hour: -1, minute: 0, temp: 18 });
       try {
         const r = await postJSON('/api/program', empty);
         await load();
